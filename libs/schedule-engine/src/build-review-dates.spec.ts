@@ -15,6 +15,27 @@ describe("addUtcMonths", () => {
       "2024-02-29T12:00:00.000Z",
     );
   });
+
+  it("keeps 29 February when that day exists in the target year", () => {
+    const leapDay = new Date(Date.UTC(2024, 1, 29, 9, 0, 0));
+    expect(addUtcMonths(leapDay, 48).toISOString()).toBe(
+      "2028-02-29T09:00:00.000Z",
+    );
+  });
+
+  it("turns 31 December plus one month into 31 January", () => {
+    const start = new Date(Date.UTC(2025, 11, 31, 8, 0, 0));
+    expect(addUtcMonths(start, 1).toISOString()).toBe(
+      "2026-01-31T08:00:00.000Z",
+    );
+  });
+
+  it("clamps 31 March plus one month to 30 April", () => {
+    const start = new Date(Date.UTC(2026, 2, 31, 6, 0, 0));
+    expect(addUtcMonths(start, 1).toISOString()).toBe(
+      "2026-04-30T06:00:00.000Z",
+    );
+  });
 });
 
 describe("buildReviewDates", () => {
@@ -93,5 +114,54 @@ describe("buildReviewDates", () => {
     expect(dates.map((d) => d.toISOString())).toEqual(
       intervalsDays.map((d) => addUtcDays(createdAt, d).toISOString()),
     );
+  });
+
+  it("keeps a 31-day review on a December horizon and drops day 32", () => {
+    const createdAt = new Date(Date.UTC(2025, 11, 31, 8, 0, 0));
+    const dates = buildReviewDates({
+      createdAt,
+      intervalsDays: [31, 32],
+      horizonMonths: 1,
+    });
+
+    expect(dates.map((date) => date.toISOString())).toEqual([
+      "2026-01-31T08:00:00.000Z",
+    ]);
+  });
+
+  it("keeps the default intervals from 15 August and drops a review past six months", () => {
+    const createdAt = new Date(Date.UTC(2025, 7, 15, 12, 0, 0));
+    const intervalsDays = [1, 3, 7, 14, 30, 60, 90, 180];
+    const dates = buildReviewDates({
+      createdAt,
+      intervalsDays: [...intervalsDays, 200],
+      horizonMonths: 6,
+    });
+
+    expect(addUtcMonths(createdAt, 6).toISOString()).toBe(
+      "2026-02-15T12:00:00.000Z",
+    );
+    expect(dates).toHaveLength(8);
+    expect(dates.map((date) => date.toISOString())).toEqual(
+      intervalsDays.map((intervalDays) =>
+        addUtcDays(createdAt, intervalDays).toISOString(),
+      ),
+    );
+    expect(addUtcDays(createdAt, 200).getTime()).toBeGreaterThan(
+      addUtcMonths(createdAt, 6).getTime(),
+    );
+  });
+
+  it("keeps duplicate intervals as two reviews", () => {
+    const createdAt = new Date(Date.UTC(2025, 7, 15, 12, 0, 0));
+    const dates = buildReviewDates({
+      createdAt,
+      intervalsDays: [7, 7],
+      horizonMonths: 6,
+    });
+    const expected = addUtcDays(createdAt, 7).toISOString();
+
+    expect(dates).toHaveLength(2);
+    expect(dates.map((date) => date.toISOString())).toEqual([expected, expected]);
   });
 });

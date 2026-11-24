@@ -140,5 +140,46 @@ describe("civil-date helpers", () => {
       expect(addCivilDays("2026-01-31", 1)).toBe("2026-02-01");
       expect(addCivilDays("2026-02-28", 1)).toBe("2026-03-01");
     });
+
+    it("keeps a leap day on 29 February", () => {
+      expect(addCivilDays("2024-02-28", 1)).toBe("2024-02-29");
+      expect(addCivilDays("2024-02-29", 1)).toBe("2024-03-01");
+      const start = startOfCivilDateUtc("2024-02-29", "UTC");
+      expect(start.toISOString()).toBe("2024-02-29T00:00:00.000Z");
+      expect(toCivilDate(start, "UTC")).toBe("2024-02-29");
+    });
+  });
+
+  describe("daylight saving windows", () => {
+    it("uses a 23-hour window on the New York spring-forward day", () => {
+      const { startUtc, endUtcExclusive } = civilDateRangeToUtcBounds(
+        "2026-03-08",
+        "2026-03-08",
+        "America/New_York",
+      );
+      expect(startUtc.toISOString()).toBe("2026-03-08T05:00:00.000Z");
+      expect(endUtcExclusive.toISOString()).toBe("2026-03-09T04:00:00.000Z");
+      expect(endUtcExclusive.getTime() - startUtc.getTime()).toBe(
+        23 * 60 * 60 * 1000,
+      );
+    });
+
+    it("uses a 25-hour window on the New York fall-back day", () => {
+      const { startUtc, endUtcExclusive } = civilDateRangeToUtcBounds(
+        "2026-11-01",
+        "2026-11-01",
+        "America/New_York",
+      );
+      expect(startUtc.toISOString()).toBe("2026-11-01T04:00:00.000Z");
+      expect(endUtcExclusive.toISOString()).toBe("2026-11-02T05:00:00.000Z");
+      expect(endUtcExclusive.getTime() - startUtc.getTime()).toBe(
+        25 * 60 * 60 * 1000,
+      );
+    });
+
+    it("places Kathmandu midnight 5 hours and 45 minutes before UTC midnight", () => {
+      const start = startOfCivilDateUtc("2026-01-01", "Asia/Kathmandu");
+      expect(start.toISOString()).toBe("2025-12-31T18:15:00.000Z");
+    });
   });
 });
