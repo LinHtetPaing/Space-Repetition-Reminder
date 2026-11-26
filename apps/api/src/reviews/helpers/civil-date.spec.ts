@@ -127,6 +127,22 @@ describe("civil-date helpers", () => {
       expect(grouped[0].items.map((r) => r.id)).toEqual(["a"]);
       expect(grouped[1].items.map((r) => r.id)).toEqual(["b", "c"]);
     });
+
+    it("sorts a December review before a January review across the Bangkok new year", () => {
+      // 2025-12-31T16:59:59.000Z is still 31 December in Bangkok.
+      // 2025-12-31T17:00:00.000Z is 1 January in Bangkok and still 31 December in UTC.
+      const rows = [
+        { id: "january", scheduledFor: new Date("2025-12-31T17:00:00.000Z") },
+        { id: "december", scheduledFor: new Date("2025-12-31T16:59:59.000Z") },
+      ];
+      const grouped = groupByCivilDate(rows, "Asia/Bangkok");
+      expect(grouped.map((day) => day.date)).toEqual([
+        "2025-12-31",
+        "2026-01-01",
+      ]);
+      expect(grouped[0].items.map((row) => row.id)).toEqual(["december"]);
+      expect(grouped[1].items.map((row) => row.id)).toEqual(["january"]);
+    });
   });
 
   describe("todayCivilDate / addCivilDays", () => {

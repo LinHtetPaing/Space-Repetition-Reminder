@@ -1,6 +1,17 @@
 import { parseTitle } from "./title";
 
 describe("parseTitle", () => {
+  it("rejects a title that is not text", () => {
+    expect(parseTitle(12)).toEqual({
+      ok: false,
+      error: "title must be a string",
+    });
+    expect(parseTitle(null)).toEqual({
+      ok: false,
+      error: "title must be a string",
+    });
+  });
+
   it("rejects a blank title", () => {
     expect(parseTitle("")).toEqual({
       ok: false,
