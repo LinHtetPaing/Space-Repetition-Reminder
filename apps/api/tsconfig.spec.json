@@ -3,7 +3,12 @@
   "compilerOptions": {
     "rootDir": ".",
     "outDir": "dist-test",
-    "types": ["jest", "node"]
+    "types": ["jest", "node"],
+    "baseUrl": "../..",
+    "paths": {
+      "@srr/shared-types": ["libs/shared-types/src/index.ts"],
+      "@srr/schedule-engine": ["libs/schedule-engine/src/index.ts"]
+    }
   },
   "include": ["src/**/*", "test/**/*"]
 }
