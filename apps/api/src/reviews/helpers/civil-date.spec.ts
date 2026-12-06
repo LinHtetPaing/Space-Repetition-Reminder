@@ -101,6 +101,40 @@ describe("civil-date helpers", () => {
       expect(toCivilDate(justInside, "Asia/Bangkok")).toBe("2026-03-16");
       expect(toCivilDate(justOutside, "Asia/Bangkok")).toBe("2026-03-17");
     });
+
+    it("uses a 23-hour window on the New York spring-forward day", () => {
+      const { startUtc, endUtcExclusive } = civilDateRangeToUtcBounds(
+        "2026-03-08",
+        "2026-03-08",
+        "America/New_York",
+      );
+
+      expect(startUtc.toISOString()).toBe("2026-03-08T05:00:00.000Z");
+      expect(endUtcExclusive.toISOString()).toBe("2026-03-09T04:00:00.000Z");
+      expect(endUtcExclusive.getTime() - startUtc.getTime()).toBe(
+        23 * 60 * 60 * 1000,
+      );
+      expect(
+        toCivilDate(new Date(endUtcExclusive.getTime() - 1), "America/New_York"),
+      ).toBe("2026-03-08");
+      expect(toCivilDate(endUtcExclusive, "America/New_York")).toBe(
+        "2026-03-09",
+      );
+    });
+
+    it("uses a 25-hour window on the New York fall-back day", () => {
+      const { startUtc, endUtcExclusive } = civilDateRangeToUtcBounds(
+        "2026-11-01",
+        "2026-11-01",
+        "America/New_York",
+      );
+
+      expect(startUtc.toISOString()).toBe("2026-11-01T04:00:00.000Z");
+      expect(endUtcExclusive.toISOString()).toBe("2026-11-02T05:00:00.000Z");
+      expect(endUtcExclusive.getTime() - startUtc.getTime()).toBe(
+        25 * 60 * 60 * 1000,
+      );
+    });
   });
 
   describe("startOfCivilDateUtc", () => {
@@ -126,6 +160,32 @@ describe("civil-date helpers", () => {
       ]);
       expect(grouped[0].items.map((r) => r.id)).toEqual(["a"]);
       expect(grouped[1].items.map((r) => r.id)).toEqual(["b", "c"]);
+    });
+
+    it("keeps both New York 1:30 readings on the fall-back day", () => {
+      // Clocks repeat 1:30. The earlier reading is 05:30 UTC, the later is 06:30 UTC.
+      const firstReading = new Date("2026-11-01T05:30:00.000Z");
+      const secondReading = new Date("2026-11-01T06:30:00.000Z");
+      const nextMidnight = new Date("2026-11-02T05:00:00.000Z");
+
+      const grouped = groupByCivilDate(
+        [
+          { id: "after-change", scheduledFor: secondReading },
+          { id: "next-day", scheduledFor: nextMidnight },
+          { id: "before-change", scheduledFor: firstReading },
+        ],
+        "America/New_York",
+      );
+
+      expect(grouped.map((day) => day.date)).toEqual([
+        "2026-11-01",
+        "2026-11-02",
+      ]);
+      expect(grouped[0].items.map((row) => row.id).sort()).toEqual([
+        "after-change",
+        "before-change",
+      ]);
+      expect(grouped[1].items.map((row) => row.id)).toEqual(["next-day"]);
     });
   });
 
