@@ -1,6 +1,34 @@
 import { buildReviewDates } from "./build-review-dates";
 import { addUtcDays, addUtcMonths } from "./utc-calendar";
 
+describe("addUtcDays", () => {
+  it("keeps the clock time, including milliseconds, across New Year", () => {
+    const start = new Date(Date.UTC(2025, 11, 31, 23, 59, 59, 250));
+    expect(addUtcDays(start, 1).toISOString()).toBe(
+      "2026-01-01T23:59:59.250Z",
+    );
+  });
+
+  it("steps back from New Year onto the previous civil day", () => {
+    const start = new Date(Date.UTC(2026, 0, 1, 0, 0, 0, 0));
+    expect(addUtcDays(start, -1).toISOString()).toBe(
+      "2025-12-31T00:00:00.000Z",
+    );
+  });
+
+  it("lands on 29 February in a leap year and 1 March otherwise", () => {
+    const leap = new Date(Date.UTC(2024, 1, 28, 8, 15, 30, 5));
+    expect(addUtcDays(leap, 1).toISOString()).toBe(
+      "2024-02-29T08:15:30.005Z",
+    );
+
+    const common = new Date(Date.UTC(2025, 1, 28, 8, 15, 30, 5));
+    expect(addUtcDays(common, 1).toISOString()).toBe(
+      "2025-03-01T08:15:30.005Z",
+    );
+  });
+});
+
 describe("addUtcMonths", () => {
   it("clamps Jan 31 + 1 month to Feb 28 in a non-leap year", () => {
     const start = new Date(Date.UTC(2025, 0, 31, 15, 30, 0));
@@ -93,5 +121,21 @@ describe("buildReviewDates", () => {
     expect(dates.map((d) => d.toISOString())).toEqual(
       intervalsDays.map((d) => addUtcDays(createdAt, d).toISOString()),
     );
+  });
+
+  it("keeps the next-day review across New Year and drops the one past a one-month horizon", () => {
+    const createdAt = new Date(Date.UTC(2025, 11, 31, 23, 59, 59, 250));
+    const dates = buildReviewDates({
+      createdAt,
+      intervalsDays: [32, 1],
+      horizonMonths: 1,
+    });
+
+    expect(addUtcMonths(createdAt, 1).toISOString()).toBe(
+      "2026-01-31T23:59:59.250Z",
+    );
+    expect(dates.map((date) => date.toISOString())).toEqual([
+      "2026-01-01T23:59:59.250Z",
+    ]);
   });
 });
