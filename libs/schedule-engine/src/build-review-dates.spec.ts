@@ -15,6 +15,13 @@ describe("addUtcMonths", () => {
       "2024-02-29T12:00:00.000Z",
     );
   });
+
+  it("clamps 31 August plus the default six-month horizon onto 29 February", () => {
+    const start = new Date(Date.UTC(2023, 7, 31, 9, 4, 5, 250));
+    expect(addUtcMonths(start, 6).toISOString()).toBe(
+      "2024-02-29T09:04:05.250Z",
+    );
+  });
 });
 
 describe("buildReviewDates", () => {
@@ -78,6 +85,19 @@ describe("buildReviewDates", () => {
     expect(addUtcMonths(createdAt, 1).toISOString()).toBe(
       "2025-02-28T09:00:00.000Z",
     );
+  });
+
+  it("keeps the leap-day review on a six-month horizon from 31 August and drops 1 March", () => {
+    const dates = buildReviewDates({
+      createdAt: new Date(Date.UTC(2023, 7, 31, 9, 4, 5, 250)),
+      intervalsDays: [181, 182, 183],
+      horizonMonths: 6,
+    });
+
+    expect(dates.map((date) => date.toISOString())).toEqual([
+      "2024-02-28T09:04:05.250Z",
+      "2024-02-29T09:04:05.250Z",
+    ]);
   });
 
   it("keeps default intervals within a 6-month horizon from Jan 1", () => {
