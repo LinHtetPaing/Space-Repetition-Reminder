@@ -32,6 +32,8 @@ describe("civil-date helpers", () => {
     it("rejects malformed or impossible dates", () => {
       expect(isValidCivilDate("2026-3-1")).toBe(false);
       expect(isValidCivilDate("2026-02-30")).toBe(false);
+      expect(isValidCivilDate("2025-02-29")).toBe(false);
+      expect(isValidCivilDate("2026-04-31")).toBe(false);
       expect(isValidCivilDate("not-a-date")).toBe(false);
     });
   });
@@ -113,6 +115,10 @@ describe("civil-date helpers", () => {
   });
 
   describe("groupByCivilDate", () => {
+    it("returns no days when there are no reviews", () => {
+      expect(groupByCivilDate([], "UTC")).toEqual([]);
+    });
+
     it("returns only days that have reviews, sorted", () => {
       const rows = [
         { id: "b", scheduledFor: new Date("2026-03-15T17:00:00.000Z") },
@@ -139,6 +145,17 @@ describe("civil-date helpers", () => {
     it("adds civil days across month boundaries", () => {
       expect(addCivilDays("2026-01-31", 1)).toBe("2026-02-01");
       expect(addCivilDays("2026-02-28", 1)).toBe("2026-03-01");
+    });
+
+    it("adds civil days across the year boundary and steps backward", () => {
+      expect(addCivilDays("2026-12-31", 1)).toBe("2027-01-01");
+      expect(addCivilDays("2027-01-01", -1)).toBe("2026-12-31");
+    });
+
+    it("rejects a malformed civil date before adding days", () => {
+      expect(() => addCivilDays("2026-2-1", 1)).toThrow(
+        "Invalid civil date: 2026-2-1",
+      );
     });
   });
 });

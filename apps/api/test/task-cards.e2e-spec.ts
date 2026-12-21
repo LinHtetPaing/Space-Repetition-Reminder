@@ -113,6 +113,25 @@ describe("Task Cards API (e2e)", () => {
     ).toBeGreaterThan(new Date(createdUpdatedAt).getTime());
   });
 
+  it("lists only the signed-in user's cards", async () => {
+    const owner = await registerAgent("list-owner");
+    const created = await owner.agent.post("/task-cards").send({
+      title: "Owner card",
+      description: emptyDoc,
+    });
+    expect(created.status).toBe(201);
+
+    const other = await registerAgent("list-other");
+    const otherList = await other.agent.get("/task-cards");
+    expect(otherList.status).toBe(200);
+    expect(otherList.body.taskCards).toEqual([]);
+
+    const ownerList = await owner.agent.get("/task-cards");
+    expect(ownerList.status).toBe(200);
+    expect(ownerList.body.taskCards).toHaveLength(1);
+    expect(ownerList.body.taskCards[0].id).toBe(created.body.taskCard.id);
+  });
+
   it("returns 404 when another user requests the card", async () => {
     const owner = await registerAgent("owner2");
     const created = await owner.agent.post("/task-cards").send({

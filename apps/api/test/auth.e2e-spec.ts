@@ -164,6 +164,16 @@ describe("Auth API (e2e)", () => {
     expect(res.status).toBe(401);
   });
 
+  it("returns 401 for an unknown email without creating a session", async () => {
+    const res = await request(app.getHttpServer()).post("/auth/login").send({
+      email: uniqueEmail("missing"),
+      password: "password1",
+    });
+
+    expect(res.status).toBe(401);
+    expect(cookieHeaderList(res.headers["set-cookie"])).toEqual([]);
+  });
+
   it("deletes refresh session from Redis on logout", async () => {
     const email = uniqueEmail("redis");
     const agent = request.agent(app.getHttpServer());
