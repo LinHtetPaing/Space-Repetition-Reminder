@@ -164,6 +164,50 @@ describe("Auth API (e2e)", () => {
     expect(res.status).toBe(401);
   });
 
+  it("logs in when the email case differs from registration", async () => {
+    const email = uniqueEmail("case-login");
+    await request(app.getHttpServer()).post("/auth/register").send({
+      email,
+      password: "password1",
+      confirmPassword: "password1",
+    });
+
+    const agent = request.agent(app.getHttpServer());
+    const login = await agent.post("/auth/login").send({
+      email: email.toUpperCase(),
+      password: "password1",
+    });
+
+    expect(login.status).toBe(200);
+    expect(login.body.user.email).toBe(email.toLowerCase());
+
+    const me = await agent.get("/auth/me");
+    expect(me.status).toBe(200);
+    expect(me.body.user.email).toBe(email.toLowerCase());
+  });
+
+  it("rejects a second register whose email differs only by case", async () => {
+    const email = uniqueEmail("case-dup");
+    const first = await request(app.getHttpServer()).post("/auth/register").send({
+      email,
+      password: "password1",
+      confirmPassword: "password1",
+    });
+    expect(first.status).toBe(201);
+
+    const second = await request(app.getHttpServer())
+      .post("/auth/register")
+      .send({
+        email: email.toUpperCase(),
+        password: "password1",
+        confirmPassword: "password1",
+      });
+
+    expect(second.status).toBe(409);
+    expect(second.body.user).toBeUndefined();
+    expect(cookieHeaderList(second.headers["set-cookie"])).toEqual([]);
+  });
+
   it("deletes refresh session from Redis on logout", async () => {
     const email = uniqueEmail("redis");
     const agent = request.agent(app.getHttpServer());
