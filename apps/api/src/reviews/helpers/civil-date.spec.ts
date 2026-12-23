@@ -21,6 +21,11 @@ describe("civil-date helpers", () => {
       expect(isValidTimeZone("Not/AZone")).toBe(false);
       expect(isValidTimeZone("")).toBe(false);
     });
+
+    it("rejects a zone name with surrounding spaces", () => {
+      expect(isValidTimeZone(" UTC")).toBe(false);
+      expect(isValidTimeZone("Asia/Bangkok ")).toBe(false);
+    });
   });
 
   describe("isValidCivilDate", () => {
@@ -33,6 +38,12 @@ describe("civil-date helpers", () => {
       expect(isValidCivilDate("2026-3-1")).toBe(false);
       expect(isValidCivilDate("2026-02-30")).toBe(false);
       expect(isValidCivilDate("not-a-date")).toBe(false);
+    });
+
+    it("rejects a civil date that includes a time or surrounding spaces", () => {
+      expect(isValidCivilDate("2026-03-01T00:00:00Z")).toBe(false);
+      expect(isValidCivilDate(" 2026-03-01")).toBe(false);
+      expect(isValidCivilDate("2026-03-01 ")).toBe(false);
     });
   });
 
