@@ -80,6 +80,32 @@ describe("buildReviewDates", () => {
     );
   });
 
+  it("returns no dates when the interval list is empty", () => {
+    const createdAt = new Date(Date.UTC(2025, 0, 1, 10, 0, 0));
+    expect(
+      buildReviewDates({
+        createdAt,
+        intervalsDays: [],
+        horizonMonths: 6,
+      }),
+    ).toEqual([]);
+  });
+
+  it("keeps the creation instant when the interval is zero days", () => {
+    const createdAt = new Date(Date.UTC(2025, 0, 1, 10, 15, 30, 250));
+    const dates = buildReviewDates({
+      createdAt,
+      intervalsDays: [0],
+      horizonMonths: 6,
+    });
+
+    expect(dates).toHaveLength(1);
+    expect(dates[0]!.toISOString()).toBe("2025-01-01T10:15:30.250Z");
+    expect(addUtcDays(createdAt, 0).toISOString()).toBe(
+      "2025-01-01T10:15:30.250Z",
+    );
+  });
+
   it("keeps default intervals within a 6-month horizon from Jan 1", () => {
     const createdAt = new Date(Date.UTC(2025, 0, 1, 0, 0, 0));
     const intervalsDays = [1, 3, 7, 14, 30, 60, 90, 180];
